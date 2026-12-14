@@ -1,16 +1,26 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# The pinned publisher predates v6 plans. Never forward arbitrary version bumps.
+if [[ ! ${1-} =~ ^(patch|minor)$ || $# -gt 2 || ( $# -eq 2 && $2 != --force ) ]]; then
+  echo 'Usage: npm run release -- <patch|minor> [--force]' >&2
+  exit 1
+fi
+
+# Check descriptors and the index even if a partial checkout omitted inventories.
+bun run scripts/verify.ts --require-v5
+
 # The publisher commits verified packages even when other uploads fail.
 status=0
 fontsource-publish publish "$@" --yes --provenance || status=$?
 if (( status == 0 )); then
-  bun run published --pending --out metadata/published.json
   bun run gfm-metadata
   bun run metadata
+  bun run published --pending --out metadata/published.json
   paths=(FONTLIST.json metadata fonts/other)
 else
   # An accepted upload can outlive a failed version commit.
+  echo 'If verification is incomplete, repeat the full audit without --pending (see V6.md).' >&2
   bun run published --out metadata/published.json
   paths=(metadata/published.json)
 fi
