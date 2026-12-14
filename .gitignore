@@ -104,5 +104,5 @@ dist
 # TernJS port file
 .tern-port
 
-# Pinned registry input for Algolia
-.registry/
+# Local v6 builds and sealed archives
+/.fontsource/
